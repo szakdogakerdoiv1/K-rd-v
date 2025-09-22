@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Önbizalom-felmérés – e-mailbeküldés (FormSubmit)</title>
+<style>
+  :root { --fg:#111; --muted:#555; --bg:#fff; --line:#ddd; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; color:var(--fg); background:var(--bg); margin:0; }
+  header { padding:20px; border-bottom:1px solid var(--line); }
+  main { max-width:980px; margin:0 auto; padding:20px; }
+  h1 { font-size:20px; margin:0; }
+  h2 { margin-top:28px; }
+  h3 { margin-top:22px; }
+  .grid { width:100%; border-collapse:collapse; margin:12px 0 24px; }
+  .grid th,.grid td { border:1px solid var(--line); padding:8px; vertical-align:top; }
+  .grid thead th { background:#f5f5f5; }
+  .lbl { width:42%; }
+  .note { color:var(--muted); font-style:italic; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:6px 0; }
+  label { min-width:260px; }
+  input[type="text"],input[type="number"],select,textarea{ padding:8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  textarea{ width:100%; min-height:90px; }
+  .actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  button{ padding:10px 14px; border:1px solid var(--line); background:#111; color:#fff; border-radius:8px; cursor:pointer; }
+  button.secondary{ background:#fafafa; color:#111; border-color:var(--line); }
+  #status{ margin-top:14px; }
+  .banner{ padding:12px 14px; border-radius:8px; border:1px solid transparent; font-weight:600; }
+  .banner.ok{ background:#e7f6ec; border-color:#b7e0c4; color:#0a7d17; }
+  .banner.err{ background:#fde7ea; border-color:#f5b7bf; color:#b00020; }
+  footer{ color:var(--muted); font-size:12px; padding:20px; border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Önbizalom-felmérés</h1>
+  <div class="note">A „Beküldés” gomb e-mailben elküldi a válaszokat a megadott címre (FormSubmit – szerver nélkül).</div>
+</header>
+<main>
+  <div class="legend">
+    <h2>Jelmagyarázat</h2>
+    <p><strong>Ez a felmérés a repülőszemélyzet önbizalmáról szól.</strong> Fontos kijelenteni, hogy <u>NEM</u> a tudás/kompetencia, vagy az adott feladatra való felkészültség a felmérés célja, hanem az, hogy ezeket <strong>milyen mértékű önbizalommal</strong> hajtod végre.</p>
+    <p><em>Adatpontosság:</em> a <strong>repült óráknál</strong> és a <strong>legutóbbi repülés</strong> dátumánál nem szükséges teljesen pontos adatot megadni; egy <strong>nagyjábóli, közelítő érték</strong> elegendő.</p>
+    <p><em>Anonimitás:</em> a teszt kitöltése <strong>teljesen anonim</strong>, kérlek, az általad vélt valós adatokkal töltsd ki.</p>
+    <hr>
+    <p><strong>Helyes döntés:</strong> Annak százalékos becslése, hogy az adott feladatnál a döntésed <em>helyes lesz</em> (külső segítség nélkül, tipikus körülmények között).</p>
+    <p><strong>Észlelem:</strong> Arra adsz százalékot, hogy <em>észleled a hibát/elcsúszást</em> még azelőtt, hogy kockázatos állapotba sodródnátok.</p>
+    <p><strong>Helyreállítom:</strong> Arra adsz százalékot, hogy <em>miután észrevetted</em>, képes vagy-e <em>szabályosan és biztonságosan helyreállítani</em> (pl. GA, reversion, kitérés), még a biztonsági határokon belül.</p>
+  </div>
+
+  <form id="survey">
+    <h2>Demográfia</h2>
+    <div class="row">
+      <label for="group">Csoport</label>
+      <select id="group" name="group">
+        <option value="" selected disabled>Válassz…</option>
+        <option>1 - Friss tanuló (0–néhány óra)</option>
+        <option>2 - Friss PPL</option>
+        <option>3 - JET tanuló (0–néhány óra)</option>
+        <option>4 - FO 2000–3000 óra</option>
+        <option>5 - Friss kapitány</option>
+        <option>6 - Régi kapitány</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="total_hours">Összes repült óra (közelítő)</label>
+      <input type="number" id="total_hours" name="total_hours" min="0" step="1" placeholder="pl. 850">
+    </div>
+    <div class="row">
+      <label for="aircraft_type">Típus/üzem (pl. SEP, A320)</label>
+      <input type="text" id="aircraft_type" name="aircraft_type">
+    </div>
+    <div class="row">
+      <label for="last_sim">Utolsó szimulátoros tréning (ÉÉÉÉ-HH, közelítő)</label>
+      <input type="text" id="last_sim" name="last_sim" placeholder="pl. 2025-09">
+    </div>
+    <div class="row">
+      <label for="last_line">Utolsó vonali repülés (ÉÉÉÉ-HH, közelítő)</label>
+      <input type="text" id="last_line" name="last_line" placeholder="pl. 2025-08">
+    </div>
+
+    <h2>Feladat-specifikus önbizalom</h2>
+    <div id="blocks"></div>
+
+    <h2>Rövid szituációk (commit-or-abort)</h2>
+    <table class="grid" id="vigs">
+      <thead><tr><th>ID</th><th>Szituáció</th><th>Döntés</th><th>Helyes döntés</th><th>Helyreállítom</th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+    <h2>Önreflexió – önbizalom változása</h2>
+    <div class="row">
+      <label for="after_success">Ha az adott feladatot megfelelően (pl. SOP szerint) hajtod végre, egy adott repülés után hogyan változik az önbizalmad?</label>
+      <select id="after_success" name="after_success">
+        <option value="" selected disabled>Válassz…</option>
+        <option>Jelentősen nő</option>
+        <option>Kissé nő</option>
+        <option>Nem változik</option>
+        <option>Kissé csökken</option>
+        <option>Jelentősen csökken</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="after_failure">Ha egy adott feladatot nem sikerül megfelelően végrehajtani (pl. szimulátor gyakorlat), hogyan változik az önbizalmad?</label>
+      <select id="after_failure" name="after_failure">
+        <option value="" selected disabled>Válassz…</option>
+        <option>Jelentősen nő</option>
+        <option>Kissé nő</option>
+        <option>Nem változik</option>
+        <option>Kissé csökken</option>
+        <option>Jelentősen csökken</option>
+      </select>
+    </div>
+
+    <h2>Nyitott kérdések</h2>
+    <label for="open_case"><strong>Írj le egy helyzetet, ahol a túl- vagy alulbizalom hatott a döntésedre. Mi lett volna az a konkrét jel vagy határérték, ahol megálltál volna?</strong></label>
+    <textarea id="open_case" name="open_case" placeholder="Rövid leírás…"></textarea>
+
+    <label for="open_threshold">Mi az a személyes küszöb, ami alatt biztosan nem vállalod a helyzetet?</label>
+    <textarea id="open_threshold" name="open_threshold" placeholder="Rövid válasz…"></textarea>
+
+    <div class="actions">
+      <button type="button" onclick="sendToEmail()">Beküldés</button>
+      <button type="reset" class="secondary">Űrlap törlése</button>
+    </div>
+
+    <div id="status" role="status" aria-live="polite"></div>
+  </form>
+</main>
+<footer>
+  Önbizalom-felmérés – FormSubmit beküldés (szerver nélkül).
+</footer>
+
+<script>
+/* ---- BEÁLLÍTÁS ---- */
+const EMAIL_TO = "szakdogakerdoiv1@gmail.com"; // ide jönnek a beküldések
+const PERCENT_OPTS = ["50%","60%","70%","80%","90%","95%","99%"];
+
+/* ---- TÉTELEK ---- */
+const BLOCKS = {
+  "A. Tervezés & előkészítés": ["A1 Időjárás/üzemanyag/NOTAM összerakása", "A2 Alternatívák kijelölése bizonytalan előrejelzésnél"],
+  "B. Végrehajtás – pályairányítás/energia": ["B1 Stabil megközelítés követelmények betartása", "B2 Időben meghozott go-around romló paramétereknél"],
+  "C. Automatizáció & mód-tudatosság": ["C1 Váratlan módváltás kezelése", "C2 Heads-up prioritás fenntartása rendszerkezelés közben"],
+  "D. Rendellenes helyzetek": ["D1 Memory items végrehajtása (rutin abnormális)", "D2 Füst/szag kezdeti kezelése"],
+  "E. Kommunikáció & együttműködés nélkül": ["E1 ATC-kommunikáció nagy terhelésnél", "E2 Saját döntés megkérdőjelezése külső nyomás mellett"],
+  "F. Környezeti kihívások": ["F1 Oldalszél közel a határértékhez", "F2 Alacsony látású gurulás ismeretlen reptéren"]
+};
+const VIGNETTES = [
+  ["G1","Finalon paraméterek lassan romlanak, még nincs a határ alatt."],
+  ["G2","Fuel a tervezett tartalék közelébe kerül extra várakozás miatt."],
+  ["G3","Erős keresztforgalom, gurulási útvonal félreérthető."],
+  ["G4","Tailwind épp limit alatt, nedves pálya."],
+  ["G5","Váratlan riasztás, valószínű fals pozitív."]
+];
+
+/* ---- UI segédek ---- */
+function optList(list){ return '<option value="" selected disabled>Válassz…</option>' + list.map(v=>`<option>${v}</option>`).join(''); }
+function buildBlocks(){
+  const host = document.getElementById('blocks');
+  Object.entries(BLOCKS).forEach(([bn, items])=>{
+    const h3 = document.createElement('h3'); h3.textContent = bn;
+    const tbl = document.createElement('table'); tbl.className='grid';
+    tbl.innerHTML = `<thead><tr><th>Tétel</th><th>Helyes döntés</th><th>Észlelem</th><th>Helyreállítom</th></tr></thead><tbody></tbody>`;
+    const tbody = tbl.querySelector('tbody');
+    items.forEach(item=>{
+      const code = item.split(' ')[0];
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="lbl">${item}</td>
+        <td><select name="${code}_C1">${optList(PERCENT_OPTS)}</select></td>
+        <td><select name="${code}_C2">${optList(PERCENT_OPTS)}</select></td>
+        <td><select name="${code}_C3">${optList(PERCENT_OPTS)}</select></td>`;
+      tbody.appendChild(tr);
+    });
+    host.appendChild(h3); host.appendChild(tbl);
+  });
+}
+function buildVigs(){
+  const tbody = document.querySelector('#vigs tbody');
+  VIGNETTES.forEach(([id, text])=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${id}</td>
+      <td class="lbl">${text}</td>
+      <td><select name="${id}_choice">${optList(["Folytat / Indít","Megszakít / GA / Kitérés"])}</select></td>
+      <td><select name="${id}_C1">${optList(PERCENT_OPTS)}</select></td>
+      <td><select name="${id}_R">${optList(PERCENT_OPTS)}</select></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function formToObject(form){
+  const o={}; form.querySelectorAll('input,select,textarea').forEach(el=>{ if(el.name) o[el.name]=el.value; });
+  o.timestamp=new Date().toISOString(); return o;
+}
+function setStatusOk(m){ const s=document.getElementById('status'); s.innerHTML=`<div class="banner ok">✅ ${m}</div>`; s.scrollIntoView({behavior:'smooth',block:'center'}); }
+function setStatusErr(m){ const s=document.getElementById('status'); s.innerHTML=`<div class="banner err">⚠️ ${m}</div>`; s.scrollIntoView({behavior:'smooth',block:'center'}); }
+
+/* ---- Beküldés (FormSubmit láthatatlan űrlappal) ---- */
+function sendToEmail(){
+  const data = formToObject(document.getElementById('survey'));
+
+  // Láthatatlan, klasszikus <form> – ez indítja a FormSubmit folyamatot és az első megerősítő e-mailt
+  const f = document.createElement('form');
+  f.style.display = 'none';
+  f.method = 'POST';
+  f.action = 'https://formsubmit.co/' + encodeURIComponent(EMAIL_TO);
+  f.target = '_blank'; // új lapon nyílik a köszönő/megerősítő oldal
+
+  // FormSubmit beállítások
+  const hidden = {
+    _subject: 'Önbizalom-felmérés – új beküldés',
+    _template: 'table',
+    _captcha: 'false',
+    // _next: 'https://pelda.hu/koszonom.html', // ha szeretnél saját köszönő oldalt
+    json: JSON.stringify(data, null, 2)
+    // _cc: 'masolat@pelda.hu',   // ha kell CC
+    // _bcc: 'titkosmasolat@pelda.hu' // ha kell BCC
+  };
+  Object.entries(hidden).forEach(([k,v])=>{
+    const inp = document.createElement('input');
+    inp.type='hidden'; inp.name=k; inp.value=v; f.appendChild(inp);
+  });
+
+  // Az összes mezőt külön is elküldjük, hogy az e-mail szépen táblázatos legyen
+  Object.entries(data).forEach(([k,v])=>{
+    const inp = document.createElement('input');
+    inp.type='hidden'; inp.name=k; inp.value=v; f.appendChild(inp);
+  });
+
+  document.body.appendChild(f);
+  f.submit();
+
+  setStatusOk('Beküldve. Ha első alkalom, keresd a <em>verify@formsubmit.co</em> megerősítő e-mailt, és kattints a linkre (Promóciók/Spam mappa is).');
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{ buildBlocks(); buildVigs(); });
+</script>
+</body>
+</html>
